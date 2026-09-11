@@ -5,6 +5,8 @@
 #include <memory>
 #include <sstream>
 #include <iomanip>
+#include <algorithm> // Required for std::find_if and std::find
+
 using namespace std;
 
 // ======================= BASE CLASS ===========================
@@ -244,6 +246,96 @@ void loadAll(vector<shared_ptr<Employee>>& list) {
     cout << "----------------------------------------\n";
 }
 
+// ======================= CRUD OPERATIONS ===========================
+
+// Helper function to search for an employee by ID
+shared_ptr<Employee> findEmployeeById(const vector<shared_ptr<Employee>>& list, int id) {
+    auto it = find_if(list.begin(), list.end(), [id](const shared_ptr<Employee>& emp) {
+        return emp->getId() == id;
+    });
+
+    if (it != list.end()) {
+        return *it;
+    }
+    return nullptr;
+}
+
+// SEARCH
+void searchEmployee(const vector<shared_ptr<Employee>>& list) {
+    int id;
+    cout << "Enter Employee ID to search: ";
+    cin >> id;
+
+    auto emp = findEmployeeById(list, id);
+    if (emp) {
+        cout << "\n--- Employee Found ---\n";
+        emp->displayInfo();
+    } else {
+        cout << "Employee with ID " << id << " not found.\n";
+    }
+}
+
+// DELETE
+void deleteEmployee(vector<shared_ptr<Employee>>& list) {
+    int id;
+    cout << "Enter Employee ID to delete: ";
+    cin >> id;
+
+    auto it = find_if(list.begin(), list.end(), [id](const shared_ptr<Employee>& emp) {
+        return emp->getId() == id;
+    });
+
+    if (it != list.end()) {
+        cout << "Removing " << (*it)->getName() << " (ID: " << id << ")...\n";
+        list.erase(it);
+        cout << "Employee deleted successfully.\n";
+    } else {
+        cout << "Employee with ID " << id << " not found.\n";
+    }
+}
+
+// EDIT
+void editEmployee(vector<shared_ptr<Employee>>& list) {
+    int id;
+    cout << "Enter Employee ID to edit: ";
+    cin >> id;
+
+    auto emp = findEmployeeById(list, id);
+    if (!emp) {
+        cout << "Employee with ID " << id << " not found.\n";
+        return;
+    }
+
+    cout << "\nEditing details for " << emp->getName() << " (ID: " << id << ")\n";
+    cout << "Current Position: " << emp->getPosition() << " | Current Department: " << emp->getDepartment() << "\n";
+
+    // Since the Employee class doesn't have setter functions, we recreate the object
+    string name = emp->getName();
+    string pos, dept;
+    double sal, perf;
+
+    cout << "Enter New Position: "; cin >> pos;
+    cout << "Enter New Department: "; cin >> dept;
+    cout << "Enter New Salary: "; cin >> sal;
+    cout << "Enter New Performance Score: "; cin >> perf;
+
+    // Find exact position in the vector to replace
+    auto it = find(list.begin(), list.end(), emp);
+
+    if (emp->getType() == "Manager") {
+        int team;
+        double budget;
+        cout << "Enter New Team Size: "; cin >> team;
+        cout << "Enter New Budget: "; cin >> budget;
+
+        *it = make_shared<Manager>(name, id, pos, dept, sal, perf, team, budget);
+    } else {
+        *it = make_shared<Employee>(name, id, pos, dept, sal, perf);
+    }
+
+    cout << "Employee details updated successfully!\n";
+}
+
 // ======================= MAIN ===========================
 int main() {
     vector<shared_ptr<Employee>> employees;
@@ -261,6 +353,9 @@ int main() {
         cout << "5. Performance Tracker\n";
         cout << "6. Save\n";
         cout << "7. Load\n";
+        cout << "8. Search Employee by ID\n";
+        cout << "9. Edit Employee by ID\n";
+        cout << "10. Delete Employee by ID\n";
         cout << "0. Exit\n";
         cout << "Enter choice: ";
         cin >> choice;
@@ -287,7 +382,6 @@ int main() {
                 tracker.add(*employees.back());
             }
         }
-
         else if (choice == 2) {
             int n;
             cout << "How many managers? ";
@@ -312,28 +406,27 @@ int main() {
                 tracker.add(*employees.back());
             }
         }
-
         else if (choice == 3) {
             for (auto& e : employees) {
                 e->displayInfo();
                 cout << "----------------------\n";
             }
         }
-
         else if (choice == 4) {
             for (auto& e : employees) {
                 cout << "Name: " << e->getName()
                      << " Bonus: " << calculateBonus(*e) << endl;
             }
         }
-
         else if (choice == 5) {
             cout << "Average Performance: "
                  << tracker.calculateAveragePerformance() << endl;
         }
-
         else if (choice == 6) saveAll(employees);
         else if (choice == 7) loadAll(employees);
+        else if (choice == 8) searchEmployee(employees);
+        else if (choice == 9) editEmployee(employees);
+        else if (choice == 10) deleteEmployee(employees);
 
     } while (choice != 0);
 
